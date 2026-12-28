@@ -2,8 +2,11 @@ name: 更新轮动数据
 
 on:
   schedule:
-    # 北京时间 15:25（UTC 07:25），周一至周五；GitHub 定时任务可能有几分钟延迟
-    - cron: '25 7 * * 1-5'
+    # 北京时间 16:20 / 17:20（UTC 08:20 / 09:20），周一至周五。
+    # 中证官网收盘数据通常 16:00 后才稳定，留到 16:20 避免抓到上一交易日；双时段兜底。
+    # GitHub 定时任务可能有 5–30 分钟延迟。
+    - cron: '20 8 * * 1-5'
+    - cron: '20 9 * * 1-5'
   workflow_dispatch:   # 手动触发：仓库 Actions 页 → 更新轮动数据 → Run workflow
 
 permissions:
@@ -25,6 +28,14 @@ jobs:
 
       - name: 抓取收盘价并重算信号 / 回测
         run: python scripts/update.py
+
+      - name: 核对数据日期
+        run: |
+          python - <<'EOF'
+          import json
+          d = json.load(open('data/data.json', encoding='utf-8'))
+          print('最新交易日:', d['latest'].get('date'), '| 比值:', d['latest'].get('ratio'), '| 区间:', d['latest'].get('zone'))
+          EOF
 
       - name: 提交 data/data.json
         run: |
