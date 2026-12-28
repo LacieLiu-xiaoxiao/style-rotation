@@ -21,6 +21,9 @@ import time
 import urllib.parse
 import urllib.request
 from datetime import date, datetime
+from zoneinfo import ZoneInfo
+
+CN_TZ = ZoneInfo("Asia/Shanghai")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(ROOT, "data")
@@ -508,7 +511,7 @@ def main():
     payload = {
         "meta": {
             "data_date": dates[-1],
-            "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "generated_at": datetime.now(CN_TZ).strftime("%Y-%m-%d %H:%M"),
             "source": "红利低波100(930955) 中证指数官网 · 创业板50(399673) 新浪财经日K",
             "params": {
                 "lo": LO, "hi": HI, "start": START,
@@ -539,21 +542,32 @@ def main():
         "backtest": bt,
     }
 
-    # 数据没变则不更新时间戳
+    # 数据没变则不重写文件（避免历史点位 ±0.01 的修订造成无意义提交）
+    old = None
     if os.path.exists(OUT):
         try:
             with open(OUT, "r", encoding="utf-8") as f:
                 old = json.load(f)
-            old2 = json.loads(json.dumps(old))
-            old2["meta"]["generated_at"] = payload["meta"]["generated_at"]
-            if old2 == payload:
-                payload["meta"]["generated_at"] = old["meta"]["generated_at"]
         except Exception:
-            pass
+            old = None
+    unchanged = False
+    if old is not None:
+        ol = old.get("latest", {})
+        nl = payload["latest"]
+        if (old.get("meta", {}).get("data_date") == payload["meta"].get("data_date")
+                and ol.get("ratio") == nl.get("ratio")
+                and ol.get("cyb") == nl.get("cyb")
+                and ol.get("dlv") == nl.get("dlv")):
+            unchanged = True
+            payload["meta"]["generated_at"] = old.get("meta", {}).get("generated_at",
+                                                               payload["meta"]["generated_at"])
 
-    os.makedirs(DATA_DIR, exist_ok=True)
-    with open(OUT, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False)
+    if unchanged:
+        print("[skip] 数据无实质变化，保留原文件")
+    else:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        with open(OUT, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False)
     print(f"[done] {dates[-1]} ratio={ratio:.4f} zone={zone} "
           f"pct1500={pct1500} days={n} weeks={len(week_ends)}")
     for s in bt["schemes"]:
