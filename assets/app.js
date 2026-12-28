@@ -399,7 +399,7 @@
     if (!force) {
       $('#view').innerHTML = '<div class="loading">正在读取数据…</div>';
     }
-    fetch('data/data.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+    fetch('data/data.json?t=' + Date.now() + (force ? '&force=1' : ''), { cache: 'no-store' }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (d) {
