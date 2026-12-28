@@ -54,7 +54,7 @@
       '<div class="src">数据源：红利低波100 取中证指数官网（930955）；创业板50 取新浪财经日K（399673）；比值即两者收盘点数相除。</div>' +
       '<div class="src">数据截至 ' + D.meta.data_date + ' 收盘 · 更新于 ' + D.meta.generated_at +
       (location.hostname.indexOf('github.io') >= 0
-        ? ' · 交易日 16:20 / 17:20 自动更新'
+        ? ' · 交易日 16:21 / 17:21 自动更新'
         : ' · <button id="reloadBtn">重新读取数据</button>') + '</div>' +
       '<div>个人研究记录，不构成投资建议。</div></div>';
   }

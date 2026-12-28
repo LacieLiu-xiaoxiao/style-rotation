@@ -9,7 +9,7 @@
 ## 线上地址
 
 - **GitHub Pages（主）**：`https://lacieliu-xiaoxiao.github.io/style-rotation/`
-  每个交易日 16:20 / 17:20（北京时间）由 GitHub Actions 自动抓取并发布，也可在 Actions 页手动 Run。页面只读静态 `data/data.json`。
+  每个交易日 16:21 / 17:21（北京时间）由 GitHub Actions 自动抓取并发布，也可在 Actions 页手动 Run。页面只读静态 `data/data.json`。
 - **在线应用（备）**：`https://aa9fdcaef5f028e88.app.workbuddy.host/?sharecode=6ZUJCGLLRG`
   由 `server.py` 提供：每次打开按需刷新（30 分钟内不重复抓；页面底部「重新读取数据」强制刷新）。
 
@@ -32,7 +32,7 @@ data/data.json              脚本生成的唯一数据文件（页面只读它�
 data/_cache/                抓取缓存（gitignore，本地调试用）
 scripts/update.py           抓取 → 合并 → 计算 → 写 data.json
 server.py                   在线服务：静态托管 + 按需刷新 + /api/refresh
-.github/workflows/update.yml  GitHub Actions：交易日 16:20/17:20 更新数据并部署 Pages；push / 手动可触发
+.github/workflows/update.yml  GitHub Actions：交易日 16:21/17:21 更新数据并部署 Pages；push / 手动可触发
 ```
 
 ## 线上服务怎么工作（server.py）
@@ -53,7 +53,7 @@ PORT=8000 python3 server.py
 
 `.github/workflows/update.yml`：
 
-1. `update` 任务：交易日 16:20 / 17:20（北京时间）自动 `python scripts/update.py` → 数据有变化才提交 `data/data.json`；周六日/节假日或无实质变化时自动跳过提交（历史点位 ±0.01 的修订不触发提交）。
+1. `update` 任务：交易日 16:21 / 17:21（北京时间）自动 `python scripts/update.py` → 数据有变化才提交 `data/data.json`；周六日/节假日或无实质变化时自动跳过提交（历史点位 ±0.01 的修订不触发提交）。
 2. `deploy` 任务：把 `index.html / assets / data` 打成 artifact 发布到 GitHub Pages。
 
 Pages 设置：仓库 **Settings → Pages → Source = GitHub Actions**。
