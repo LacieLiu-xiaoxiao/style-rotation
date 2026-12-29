@@ -1,13 +1,16 @@
 name: 更新轮动数据并部署
 
+# 注意：GitHub Actions 的 cron 一律按 UTC 解析，不支持 timezone 字段
+# （写上 timezone 会让该 schedule 的定时注册失败，表现为永远不触发）。
 on:
   schedule:
-    # 北京时间 16:21 / 17:21，周一至周五（显式 IANA 时区；错开整点，避开 GitHub 整点拥堵）。
-    # 中证官网收盘数据通常 16:00 后才稳定，留到 16:21 避免抓到上一交易日；双时段兜底。
-    - cron: '21 16 * * 1-5'
-      timezone: 'Asia/Shanghai'
-    - cron: '21 17 * * 1-5'
-      timezone: 'Asia/Shanghai'
+    # 北京时间 16:21 / 17:21 / 18:21（= UTC 08:21 / 09:21 / 10:21），周一至周五。
+    # 中证官网当日数据更新较晚，16:21 起每档错开一小时，任一档抓到当日数据即可；无变化不产生提交。
+    - cron: '21 8 * * 1-5'
+    - cron: '21 9 * * 1-5'
+    - cron: '21 10 * * 1-5'
+    # 临时验证：每 10 分钟触发一次，确认 schedule 恢复后即删除
+    - cron: '*/10 * * * *'
   workflow_dispatch:   # 手动触发：仓库 Actions 页 → 更新轮动数据并部署 → Run workflow
   push:
     branches: [main]    # 每次推送代码后也重新部署
