@@ -496,6 +496,7 @@ def main():
 
     payload = {
         "meta": {
+            "version": 2,  # 口径变更时 +1，强制重写 data.json（固定本金 20 万，无每周定投）
             "data_date": dates[-1],
             "generated_at": datetime.now(CN_TZ).strftime("%Y-%m-%d %H:%M"),
             "source": "红利低波100(930955) 中证指数官网 · 创业板50(399673) 新浪财经日K",
@@ -541,6 +542,7 @@ def main():
         ol = old.get("latest", {})
         nl = payload["latest"]
         if (old.get("meta", {}).get("data_date") == payload["meta"].get("data_date")
+                and old.get("meta", {}).get("version") == payload["meta"].get("version")
                 and ol.get("ratio") == nl.get("ratio")
                 and ol.get("cyb") == nl.get("cyb")
                 and ol.get("dlv") == nl.get("dlv")):
