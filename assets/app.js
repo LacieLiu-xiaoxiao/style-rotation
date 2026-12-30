@@ -19,14 +19,14 @@
   const signed = (x, d) => (x > 0 ? '+' : '') + Number(x).toFixed(d == null ? 2 : d) + '%';
 
   const ZONE = {
-    lo: { name: '低区', cls: 'blue', kicker: '低区 · 加仓', title: '阶梯加仓 · 定投加倍',
-      desc: '比值已进入低区：穿到哪档就打哪档 3.33 万，同一档不重复；这周定投翻倍到 2380 元买创业板50（每周一次）。',
-      today: '低区，阶梯加仓 + 定投加倍，钱打进创业板50' },
-    mid: { name: '中间区', cls: 'gray', kicker: '中间区 · 停投', title: '停投 · 攒现金',
-      desc: '今天不买创业板50，这笔钱进货币 / 511260，等跌回低区再按信号买。',
-      today: '中间区，停投攒现金，钱进货币 / 511260' },
+    lo: { name: '低区', cls: 'blue', kicker: '低区 · 加仓', title: '阶梯加仓',
+      desc: '比值已进入低区：穿到哪档就打哪档 3.33 万，同一档不重复；钱从现金池或红利仓位里出，打进创业板50。',
+      today: '低区，阶梯加仓，钱打进创业板50' },
+    mid: { name: '中间区', cls: 'gray', kicker: '中间区 · 观望', title: '不操作 · 等信号',
+      desc: '中间区不买不卖：已持有的继续拿着，还没打出去的阶梯资金停货币 / 511260，等跌回低区再按信号打。',
+      today: '中间区，不操作，等信号' },
     hi: { name: '高区', cls: 'amber', kicker: '高区 · 切换', title: '全切红利低波',
-      desc: '比值已到高区：把创业板50（含定投份额）一次性换成红利低波100（515100），并重置加仓梯队。',
+      desc: '比值已到高区：把创业板50 一次性换成红利低波100（515100），并重置加仓梯队。',
       today: '高区，创业板50 全切红利低波100，重置阶梯' }
   };
 
@@ -189,7 +189,7 @@
     const distLo = L.ratio <= 0.16 ? '已进入低区' : '还需跌 ' + Math.abs(L.to_lo).toFixed(1) + '%';
     const distHi = L.ratio >= 0.28 ? '已进入高区' : '还需涨 ' + Math.abs(L.to_hi).toFixed(1) + '%';
 
-    let h = head('风格轮动信号台', '创业板50 ÷ 红利低波100 · 阶梯建仓 + 定投', today);
+    let h = head('风格轮动信号台', '创业板50 ÷ 红利低波100 · 阶梯建仓 + 高区切换', today);
     h += '<div class="bigwrap"><div class="bignum">' + fmt(L.ratio, 4) + '<small>倍</small></div></div>';
     h += '<div class="pills"><span class="pill">' + z.name + ' · 收盘</span>' +
       '<span class="pill">较上日 ' + signed(L.ratio_chg) + '</span>' +
@@ -203,7 +203,7 @@
       '<span class="th" style="left:32%">0.16</span>' +
       '<span class="th" style="left:56%">0.28</span>' +
       '<span class="zn left">买创业板50</span>' +
-      '<span class="zn mid">停投攒现金</span>' +
+      '<span class="zn mid">观望不动</span>' +
       '<span class="zn right">买红利低波</span>' +
       '</div></div>';
 
@@ -259,13 +259,13 @@
     h += '<div class="zonelegend"><span class="z-lo">低区 <b>' + zs.lo + '%</b> 的周</span>' +
       '<span class="z-mid">中间区 <b>' + zs.mid + '%</b></span>' +
       '<span class="z-hi">高区 <b>' + zs.hi + '%</b></span></div>';
-    h += foot('区间划分：0.16 以下买创业板50 · 0.16–0.28 停投 · 0.28 以上换红利低波100；占比按周频统计（共 ' + S.weeks + ' 周）。十年最低 ' + S.min_date + '，最高 ' + S.max_date + '。');
+    h += foot('区间划分：0.16 以下买创业板50 · 0.16–0.28 观望 · 0.28 以上换红利低波100；占比按周频统计（共 ' + S.weeks + ' 周）。十年最低 ' + S.min_date + '，最高 ' + S.max_date + '。');
     return h;
   }
 
   function vStrat() {
     const L = D.latest, BT = D.backtest, P = D.meta.params;
-    let h = head('策略：阶梯 + 定投', '20 万本金 · 0.16 以下买创业板50 · 0.28 以上全切红利低波');
+    let h = head('策略：阶梯 + 切换', '20 万本金 · 0.16 以下买创业板50 · 0.28 以上全切红利低波');
     // 阶梯卡
     h += '<div class="ladder">' + L.ladder.map(function (x) {
       const sub = x.prev_trigger ? '上轮 ' + shortDate(x.prev_trigger) + ' 触发' : '上轮未触发';
@@ -278,17 +278,17 @@
     // 三档动作
     h += '<div class="card" style="padding:12px 14px">' +
       '<div class="rule-row"><div class="rule-main"><div class="t"><span>① 比值 &lt; 0.16</span><span class="tag blue">买创业板50</span></div>' +
-      '<div class="d">穿到哪档打哪档 3.33 万，另加周定投 2380 元</div></div></div>' +
-      '<div class="rule-row"><div class="rule-main"><div class="t"><span>② 0.16 – 0.28</span><span class="tag gray">停投攒现金</span></div>' +
-      '<div class="d">一分不买，钱进货币基金 / 511260，等走出中间区</div></div></div>' +
+      '<div class="d">穿到哪档打哪档 3.33 万，同一档不重复</div></div></div>' +
+      '<div class="rule-row"><div class="rule-main"><div class="t"><span>② 0.16 – 0.28</span><span class="tag gray">观望不动</span></div>' +
+      '<div class="d">不买不卖，未打出的资金停货币基金 / 511260，等走出中间区</div></div></div>' +
       '<div class="rule-row"><div class="rule-main"><div class="t"><span>③ 比值 &gt; 0.28</span><span class="tag amber">全切红利低波</span></div>' +
-      '<div class="d">创50 仓位（含定投份额）一次换 515100，锁定利润</div></div></div>' +
+      '<div class="d">创50 仓位一次换 515100，锁定利润</div></div></div>' +
       '</div>';
 
     // 回测对比
     h += '<div class="card">' +
       '<div class="card-title" style="margin:0">十年回测对比</div>' +
-      '<div class="note" style="margin-bottom:2px">20 万 + 每周 1000 · 含股息复投 · 右侧为期末总资产 / XIRR</div>';
+      '<div class="note" style="margin-bottom:2px">固定本金 20 万 · 含股息复投 · 右侧为期末总资产 / XIRR</div>';
     BT.schemes.forEach(function (s) {
       const rec = s.key === 'mixed';
       h += '<div class="bt-row' + (rec ? ' rec' : '') + '">' +
@@ -305,11 +305,11 @@
     const recS = BT.schemes.filter(function (s) { return s.key === 'mixed'; })[0];
     const gain = recS.final - recS.invested;
     h += '<div class="vhead" style="margin-top:26px"><div><div class="vtitle" style="font-size:17px">推荐方案净值</div>' +
-      '<div class="vsub">10 万摊平 + 10 万阶梯 · 低区加倍 · 高区切换</div></div>' +
+      '<div class="vsub">10 万摊平 + 10 万阶梯 · 高区切换</div></div>' +
       '<div class="vdate"><b>' + D.meta.data_date + '</b><span>' + weekday(D.meta.data_date) + ' · 收盘更新</span></div></div>';
     h += '<div class="grid2">' +
       '<div class="kv"><div class="lb">累计投入</div><div class="vv">' + (recS.invested / 10000).toFixed(1) + '万</div>' +
-      '<div class="sub">20 万本金 + 每周 1000 元 · ' + D.stats.weeks + ' 周</div></div>' +
+      '<div class="sub">固定本金 20 万 · ' + P.start + ' 一次性投入</div></div>' +
       '<div class="kv"><div class="lb">期末总资产</div><div class="vv">' + (recS.final / 10000).toFixed(1) + '万</div>' +
       '<div class="sub">收益 +' + (gain / 10000).toFixed(1) + '万（' + (recS.final / recS.invested).toFixed(1) + ' 倍）</div></div>' +
       '<div class="kv"><div class="lb">年化收益 XIRR</div><div class="vv green">+' + recS.xirr.toFixed(2) + '%</div>' +
@@ -320,8 +320,8 @@
 
     h += '<div class="card chart-card">' +
       '<div style="display:flex;gap:14px;align-items:center;padding:2px 4px 6px;font-size:11px;color:#5b6f68">' +
-      '<span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:' + C.green + ';margin-right:5px"></i>推荐方案（重仓 + 定投 + 切换）</span>' +
-      '<span><i style="display:inline-block;width:14px;border-top:1.5px dashed #aab5af;vertical-align:middle;margin-right:5px"></i>纯定投基线</span></div>' +
+      '<span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:' + C.green + ';margin-right:5px"></i>推荐方案（阶梯 + 摊平 + 切换）</span>' +
+      '<span><i style="display:inline-block;width:14px;border-top:1.5px dashed #aab5af;vertical-align:middle;margin-right:5px"></i>纯持有创业板50 基线</span></div>' +
       '<div class="chart">' + navChart(BT.nav, D.events.high) + '</div></div>';
     h += foot('月度净值（总资产，万元），最后一个点为 ' + D.meta.data_date + '；含股息复投（红利 5.0% / 成长 0.6%），现金 3.76%，未计交易费用。');
     return h;
@@ -336,9 +336,9 @@
     h += '<div class="card" style="padding:10px 14px 4px">' +
       '<table class="ztable"><thead><tr><th>区间</th><th>比值</th><th>动作 / 标的</th><th style="text-align:right">历史占比</th></tr></thead><tbody>' +
       '<tr><td><span class="zn"><i class="dot blue"></i>低区</span></td><td class="num">&lt; 0.16</td>' +
-      '<td class="act">阶梯加仓 + 定投加倍<div class="tg">创业板50 · 399673 / 159949</div></td><td class="num" style="text-align:right">' + zs.lo.toFixed(1) + '%</td></tr>' +
+      '<td class="act">阶梯加仓<div class="tg">创业板50 · 399673 / 159949</div></td><td class="num" style="text-align:right">' + zs.lo.toFixed(1) + '%</td></tr>' +
       '<tr><td><span class="zn"><i class="dot gray"></i>中间区</span></td><td class="num">0.16–0.28</td>' +
-      '<td class="act">停投，钱进 511260<div class="tg">现金 / 国债ETF · 511260</div></td><td class="num" style="text-align:right">' + zs.mid.toFixed(1) + '%</td></tr>' +
+      '<td class="act">观望不动<div class="tg">现金停 511260 / 已有仓位不动</div></td><td class="num" style="text-align:right">' + zs.mid.toFixed(1) + '%</td></tr>' +
       '<tr><td><span class="zn"><i class="dot amber"></i>高区</span></td><td class="num">&gt; 0.28</td>' +
       '<td class="act">创50 全切红利低波<div class="tg">红利低波100 · 930955 / 515100</div></td><td class="num" style="text-align:right">' + zs.hi.toFixed(1) + '%</td></tr>' +
       '</tbody></table></div>';
@@ -354,7 +354,7 @@
 
     // 高区切换
     h += '<div class="card"><div class="card-title" style="color:#a8720f">高区切换（收益主要来源）</div>' +
-      '<div class="hiscase">比值升破 0.28，说明成长贵了、红利便宜了——把创业板50 一次性全部换成红利低波100，包括定投累积的份额，不再等更高。十年只发生 ' + hi.length + ' 次，正是这两次锁住了成长段的利润，躲开了创50 后面的深度回撤。</div>' +
+      '<div class="hiscase">比值升破 0.28，说明成长贵了、红利便宜了——把创业板50 一次性全部换成红利低波100，不再等更高。十年只发生 ' + hi.length + ' 次，正是这两次锁住了成长段的利润，躲开了创50 后面的深度回撤。</div>' +
       '<div class="his-pills">' + hi.map(function (x) {
         return '<span class="his-pill">' + shortDate(x.date) + ' 比值 <b>' + x.ratio.toFixed(4) + '</b></span>';
       }).join('') + '</div></div>';
@@ -370,7 +370,6 @@
     const steps = [
       ['看一次比值', '打开「风格轮动信号台」看顶部数字落在哪个区间，其余时间不看盘。'],
       ['先查阶梯', '比值下穿 0.17 / 0.15 / 0.13？穿到哪档就打哪档 3.33 万，同一档不重复。'],
-      ['定投日才动手', '定投日（每周一次）：平时 1190 元，低区翻倍到 2380 元买创业板50；高区投红利低波；中间区一分不买，钱先停货币基金 511260。'],
       ['检查是否破 0.28', '若破，把创业板50 全部换成 515100' + (lastHi ? '（上次 ' + shortDate(lastHi) + '）' : '') + '，并重置加仓梯队。'],
       ['不做主观判断', '穿档就买，破线就换，没信号就等。机械执行是这套系统唯一的要求。']
     ];

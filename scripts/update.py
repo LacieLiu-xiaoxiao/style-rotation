@@ -34,7 +34,6 @@ START = "2016-09-23"
 LO, HI = 0.16, 0.28
 LADDER = [(0.17, 33333), (0.15, 33333), (0.13, 33333)]
 PRINCIPAL = 200000
-WEEKLY = 1000
 DIV_CYB = 0.006
 DIV_DLV = 0.05
 CASH_RATE = 0.0376
@@ -235,7 +234,6 @@ def run_backtest(dates, cyb, dlv, ratio, week_ends):
         switches = 0
         ladder_used = {lvl: False for lvl, _ in LADDER}
         ladder_pool = sum(a for _, a in LADDER)
-        in_dlv = False
         entered = False        # 首次<0.16 是否已发生
         flat_done = 0.0
         monthly = []
@@ -254,8 +252,8 @@ def run_backtest(dates, cyb, dlv, ratio, week_ends):
         # 初始 20 万
         add_external(0, PRINCIPAL)
 
-        # 初始配置
-        if kind in ("dca", "high_switch", "low_double"):
+        # 初始配置（固定本金 20 万，无后续追加）
+        if kind in ("hold_cyb", "high_switch", "low_reenter"):
             v = hold["cash"]
             hold["cyb"] += v / P_cyb[0]
             hold["cash"] = 0.0
@@ -320,34 +318,22 @@ def run_backtest(dates, cyb, dlv, ratio, week_ends):
                     hold["cash"] = 0.0
                     entered = True
 
-            # 3) 周线切换
-            if is_week:
-                total = value(i)
-                if kind != "dca":
-                    if hold["cyb"] > 1e-9 and r > HI:
-                        tradable = hold["cyb"] * P_cyb[i]
-                        hold["dlv"] += tradable / P_dlv[i]
-                        hold["cyb"] = 0.0
-                        in_dlv = True
-                        switches += 1
-                        ladder_used = {lvl: False for lvl, _ in LADDER}
-                        ladder_pool = sum(a for _, a in LADDER)
+            # 3) 周线切换（高区：创50→红利；低区切回方案：红利→创50）
+            if is_week and kind != "hold_cyb":
+                if hold["cyb"] > 1e-9 and r > HI:
+                    tradable = hold["cyb"] * P_cyb[i]
+                    hold["dlv"] += tradable / P_dlv[i]
+                    hold["cyb"] = 0.0
+                    switches += 1
+                    ladder_used = {lvl: False for lvl, _ in LADDER}
+                    ladder_pool = sum(a for _, a in LADDER)
+                elif kind == "low_reenter" and hold["dlv"] > 1e-9 and r < LO:
+                    tradable = hold["dlv"] * P_dlv[i]
+                    hold["cyb"] += tradable / P_cyb[i]
+                    hold["dlv"] = 0.0
+                    switches += 1
 
-            # 4) 周定投（按区间：低区买创50并加倍、高区买红利、中间区停投进现金）
-            if is_week:
-                amt = WEEKLY
-                if kind in ("low_double", "ladder20", "mixed") and r < LO:
-                    amt += WEEKLY
-                add_external(i, amt)
-                if kind == "dca" or r < LO:
-                    hold["cash"] -= amt
-                    hold["cyb"] += amt / P_cyb[i]
-                elif r > HI:
-                    hold["cash"] -= amt
-                    hold["dlv"] += amt / P_dlv[i]
-                # 中间区：留在现金（511260 替代）
-
-            # 5) 净值 / 回撤
+            # 4) 净值 / 回撤
             total = value(i)
             nav = total / units if units > 0 else 1.0
             if nav > peak:
@@ -372,12 +358,12 @@ def run_backtest(dates, cyb, dlv, ratio, week_ends):
         }
 
     schemes = [
-        ("dca", "纯定投（无切换）", "20 万开局买入创业板50，每周 1000 元定投，不做任何切换"),
-        ("high_switch", "+ 高区切换", "纯定投基础上，比值周线 > 0.28 全切红利低波100，之后低区只做定投、不整仓切回"),
-        ("low_double", "低区加倍 + 切换", "高区切换 + 比值 < 0.16 的周定投翻倍（2000 元）；中间区停投进现金"),
-        ("single_016", "单点 0.16 满仓", "20 万现金等到首次 < 0.16 一次性买入，之后靠定投与切换"),
-        ("ladder20", "三档阶梯 20 万", "20 万 = 三档阶梯 10 万（0.17/0.15/0.13 各 3.33 万）+ 10 万低区摊平，定投低区加倍"),
-        ("mixed", "混合 10+10（推荐）", "20 万 = 10 万阶梯 + 10 万分两笔低区摊平（0.16/0.15 各 5 万），定投低区加倍"),
+        ("hold_cyb", "纯持有创业板50", "20 万开局全仓创业板50，不做任何切换"),
+        ("high_switch", "+ 高区切换", "20 万开局全仓创业板50，周线 > 0.28 全切红利低波100，之后不再切回"),
+        ("low_reenter", "低区切回", "高区切换基础上，周线 < 0.16 全切回创业板50，完整轮动"),
+        ("single_016", "单点 0.16 满仓", "20 万现金等首次 < 0.16 一次性买创业板50，之后高区切换"),
+        ("ladder20", "三档阶梯 20 万", "20 万 = 三档阶梯 10 万（0.17/0.15/0.13 各 3.33 万）+ 10 万首次 < 0.16 摊平"),
+        ("mixed", "混合 10+10（推荐）", "20 万 = 10 万阶梯 + 10 万低区摊平（0.16/0.15 各 5 万）"),
     ]
     out = []
     for key, name, desc in schemes:
@@ -385,7 +371,7 @@ def run_backtest(dates, cyb, dlv, ratio, week_ends):
         out.append({"key": key, "name": name, "desc": desc, **{k: v for k, v in r.items() if k != "monthly"}})
     # 推荐方案 & 基准的月度曲线
     rec = simulate("mixed")
-    bench = simulate("dca")
+    bench = simulate("hold_cyb")
     switches = []
     # 切换记录
     state = "cyb"
@@ -401,9 +387,9 @@ def run_backtest(dates, cyb, dlv, ratio, week_ends):
     return {
         "assumptions": {
             "start": dates[0], "end": dates[-1],
-            "principal": PRINCIPAL, "weekly": WEEKLY,
+            "principal": PRINCIPAL,
             "div_cyb": DIV_CYB, "div_dlv": DIV_DLV, "cash": CASH_RATE,
-            "note": "周频定投（每周最后交易日收盘）、周线收盘确认切换；含股息复投（红利 5.0% / 成长 0.6%）、现金 3.76%；未计交易费用与跟踪误差",
+            "note": "固定本金 20 万（2016-09-23 开局一次性投入，无后续追加）、周线收盘确认切换；含股息复投（红利 5.0% / 成长 0.6%）、现金 3.76%；未计交易费用与跟踪误差",
         },
         "schemes": out,
         "nav": {
@@ -515,7 +501,7 @@ def main():
             "source": "红利低波100(930955) 中证指数官网 · 创业板50(399673) 新浪财经日K",
             "params": {
                 "lo": LO, "hi": HI, "start": START,
-                "principal": PRINCIPAL, "weekly": 1190, "weekly_low": 2380,
+                "principal": PRINCIPAL,
                 "ladder": [{"level": lv, "amount": am} for lv, am in LADDER],
             },
         },
